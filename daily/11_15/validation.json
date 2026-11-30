@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-15",
+  "actor": "assistant verification of learner-run guided implementation",
+  "scope": "one real full-column-rank 3x3 teaching input; no full-repository tests or CI",
+  "python": "3.13.12",
+  "numpy": "2.5.4",
+  "python_executable": "/Users/xiangjunfeng/Code/my_python_study/.venv/bin/python",
+  "absolute_tolerance": 1e-12,
+  "relative_tolerance": 0,
+  "source_sha256": {
+    "daily/11_15/gram_schmidt.py": "94b3721d2ab1f9028426f7d36f7829da6599fa8ca955203cf1ad1a535e69dad0",
+    "daily/11_15/data/matrix.csv": "fa978549689ccce45285de3d26781640ff1e21f244fe1d924da161b04b85aedb"
+  },
+  "source_files_unchanged": true,
+  "input_A_unchanged_in_memory": true,
+  "metrics": {
+    "CGS": {
+      "orthogonality_max_abs": 3.14018491736755e-16,
+      "reconstruction_max_abs": 4.474228634151474e-17,
+      "Q_hand_reference_max_abs": 4.440892098500626e-16,
+      "R_hand_reference_max_abs": 4.440892098500626e-16,
+      "strict_lower_R_max_abs": 0.0,
+      "passed": true
+    },
+    "MGS": {
+      "orthogonality_max_abs": 2.7817808468846267e-16,
+      "reconstruction_max_abs": 4.474228634151474e-17,
+      "Q_hand_reference_max_abs": 2.220446049250313e-16,
+      "R_hand_reference_max_abs": 4.440892098500626e-16,
+      "strict_lower_R_max_abs": 0.0,
+      "passed": true
+    }
+  },
+  "learner_mastery": "guided implementation; independent transfer not assessed"
+}
