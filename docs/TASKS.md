@@ -1,3 +1,77 @@
+# 当前任务｜2026-12-11｜Day46/50：运行共同网格对照
+
+Mac CPU；稳定ID：NA01-natural-spline / ENG01。**一个目标：在同一401点查询文件上得到自然样条与分段线性的真实逐点结果。** 唯一改变仍是方法，沿用Day45规则，不加入新模型或其他课程实验。原周期12月15日结束、每天≤120分钟；当天数值课程已用学习时间计入，不额外叠加两小时。
+
+## 证据与起点
+
+本轮默认main为eb813d7，有效学习分支study/mac-data-analysis-batch02写前HEAD为f3d340d；[草稿PR #3](https://github.com/JunFengXiang/my_python_study/pull/3)开放，PR #1已合并。比较领先32、落后25，差异8文件；评论为空，HEAD检查数0，不能称CI通过。已读主入口、当前逐日方案、任务、日志、课程入口、规则及实际节点/程序。
+
+仓库没有新增九点对照程序或结果；最新本人日志仍为11月30日。近期复习解答整理不直接作为本人独立完成的证据，本轮不据此补写掌握状态。没有Git提交不代表本机没学。今天开始时先看已有本机结果：若九点已通过，直接用原代码接401点；若未通过，只补一个出错点或读写环节，不重做全套推导，不因Day46自动标记基线通过。
+
+## 三步与预算
+
+1. **25分钟：回顾10＋精读15。** 检查已有九点表，随后从下方原节点文件生成并保存401点CSV；已存在则核对复用。精读[数据分析6.1.3的csv.reader/writer段](https://github.com/JunFengXiang/my_python_study/blob/eb813d743611da5c72b2a4818cdf24e9ce5648cd/local_books/python-data-analysis/chapters/06.md#613-使用其他分隔符格式)与[第4章“基本的索引和切片”的视图说明](https://github.com/JunFengXiang/my_python_study/blob/eb813d743611da5c72b2a4818cdf24e9ce5648cd/local_books/python-data-analysis/chapters/04.md#基本的索引和切片)。计算需要改数组时用副本，避免切片修改原输入。
+2. **70分钟：本人运行与补最小缺口。** 沿用本人`numerical/spline_compare.py`或实际已有路径，两方法读取同一queries.csv；自然样条仍使用五节点、两端二阶导数0，分段线性不使用导数。各段左闭右开，最终0.53归第3段，区间外明确拒绝。本人完成求值/选段核心，助手只提供输入准备。前置仍卡住则用这段时间只修一个阻塞，401点保留待运行，不赶工伪造结果。
+3. **25分钟：验证15＋记录10。** 对账401个qid和坐标、无重复漏行、两法结果均有限；失败保留status与报错，不以0代替。检查五节点各自再现误差≤1e-12、样条系统和边界检查沿用已有证据。汇报最大绝对方法差及位置（并列取最小qid），保留全部逐点值。交代码、真实输出和两句话：“为什么共同qid比两张表长度相同更重要？”“401点最大差为什么不能叫真实函数最大误差？”附用时、环境及提示依赖。
+
+## 输入实际位置与准备代码
+
+已有main输入：[daily/11_10/data/nodes.csv](https://github.com/JunFengXiang/my_python_study/blob/eb813d743611da5c72b2a4818cdf24e9ce5648cd/daily/11_10/data/nodes.csv)，列x,y，共5条；x为0.25、0.30、0.39、0.45、0.53，y为0.5000、0.5477、0.6245、0.6708、0.7280。来源教材第二章24(2)表2.10，版本eb813d7 / CSV blob e41f302；区间[0.25,0.53]，无随机seed、未给物理单位或真实生成函数。不可额外把sqrt(x)当真值。
+
+节点及[原样条程序](https://github.com/JunFengXiang/my_python_study/blob/eb813d743611da5c72b2a4818cdf24e9ce5648cd/daily/11_10/spline.py)在main，学习分支未整体复制；本机缺文件时从固定链接保存所需文件，保留原路径与出处，不覆盖已有答案。原脚本会在自身目录写PNG，继续按Day44的临时副本方式运行，不直接覆盖原图或import其顶层绘图代码。
+
+下段仅准备查询输入，不含插值核心。首次可保存为`numerical/prepare_spline_queries.py`（若该路径已有内容不要覆盖），**从仓库根目录**运行`python numerical/prepare_spline_queries.py`。每段分100份，取j=0…99，末尾加最后节点，得到401条唯一查询；qid=0…400，五节点位于qid=0、100、200、300、400。使用Decimal只为确定性生成十进制坐标，实验读回可转为统一float64。原数据只读。
+
+```python
+from pathlib import Path
+from decimal import Decimal
+import csv
+import io
+
+source = Path("daily/11_10/data/nodes.csv")
+with source.open(encoding="utf-8", newline="") as f:
+    xs = [Decimal(row["x"]) for row in csv.DictReader(f)]
+assert xs == list(map(Decimal, ["0.25", "0.30", "0.39", "0.45", "0.53"]))
+queries = [
+    xs[i] + (xs[i + 1] - xs[i]) * j / 100
+    for i in range(4) for j in range(100)
+] + [xs[-1]]
+assert len(queries) == len(set(queries)) == 401
+assert all(a < b for a, b in zip(queries, queries[1:]))
+assert all(x in queries for x in xs)
+buffer = io.StringIO(newline="")
+writer = csv.writer(buffer, lineterminator="\n")
+writer.writerow(["qid", "x"])
+writer.writerows((i, str(x)) for i, x in enumerate(queries))
+content = buffer.getvalue()
+target = Path("data/interpolation/spline-compare-v1/queries.csv")
+target.parent.mkdir(parents=True, exist_ok=True)
+if target.exists():
+    if target.read_text(encoding="utf-8") != content:
+        raise ValueError("Existing queries.csv differs; keep it and inspect.")
+    print("Reused identical queries.csv; 401 rows.")
+else:
+    with target.open("x", encoding="utf-8", newline="") as f:
+        f.write(content)
+    print("Created queries.csv; 401 rows.")
+```
+
+输入版本spline-compare-v1，无seed；这是助手准备的教学查询网格。**queries.csv没有在本次提交中单独入库，也不代表已在用户Mac生成。** 本轮仅在临时目录验证了准备代码（Python 3.12.16）：首次生成401行、再次复用、节点位置正确、不同内容拒绝覆盖、原节点文件不变。此验证不包含学生插值实现，不计作本人掌握。既有文件若被拒绝，先检查差异和来源，不删除或覆盖来绕过检查。
+
+## 输出与结论范围
+
+实际运行后才创建`results/spline-compare-v1/<新run_id>/comparison.csv`，列保持qid,x,y_spline,y_linear,signed_gap,abs_gap,status；notes.md记输入版本/哈希、401点规则、dtype、方法边界、环境、命令、通过检查和未完成项。保留九点历史结果，用不同run_id；这些输出今天尚未由助手产生。若失败或有缺失，不将成功子集的最大值冒称完整401点结果。
+
+最大方法差只描述两种曲线在该网格上的差异，无真值不评价谁更准确，也不证明连续区间最大值。确定性复跑不是多seed统计实验，不声称显著性。原样条只适用于当前五节点，今天不推广通用组装。卡住20分钟缩到一个区间；环境排障30分钟无进展先记录报错并手算一个点。
+
+**保底20–30分钟：**完成queries.csv生成与读回对账，再用已有程序跑首段的一个中点；已有结果则只补一项真实缺口。**唯一进阶：**核心通过后，从本次401行真实数据画方法差随x变化的一张图，注明无给定物理单位和“方法差”；不提前加密网格，以免混入第二个变量。
+
+仅更新TASKS并保留历史；DAILY_PLAN的D46—50安排不变。无新学习验证经验，不追加LEARNING_LOG。未运行学生程序或全仓测试，不改main、不合并、不调整提醒。12月15日如实总结数值成果与未完成模型目标，不续期。
+
+---
+
+## 历史索引：Day45及更早任务（下方日期措辞仅指原日）
+
 # 当前任务｜2026-12-10｜Day45/50：固定数值单变量对照
 
 阶段：Mac CPU；稳定ID：NA01-natural-spline / ENG01。**唯一目标：冻结自然样条与分段线性的比较规则，并用九点短运行确认实验入口。** 这是数值结项准备，不是GPT/MLP训练完成。原10月27日—12月15日周期、每日120分钟和提醒不变。
